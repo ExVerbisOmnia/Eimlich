@@ -120,6 +120,23 @@ button { font: inherit; color: inherit; }
 .corpo table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; font-size: .9em; }
 .corpo th, .corpo td { border-bottom: 1px solid var(--rule); padding: .3em .6em; text-align: left; }
 
+/* forma: literal — prosa poética laid out by its author: tabs, spaces and line breaks
+   are kept as written; no automatic hyphens. One indent step (--passo) matches a word
+   processor's 1.27 cm at 12 pt, and is halved on a phone so deep indents still fit. */
+.corpo .literal { --passo: 3em; }
+.corpo .literal p { white-space: pre-wrap; tab-size: var(--passo); -moz-tab-size: var(--passo); hyphens: manual; overflow-wrap: break-word; }
+.corpo .literal.justificado p { text-align: justify; }
+.corpo .literal .espaco { margin: 0; height: 1.8em; }
+.corpo .literal p.esquerda { text-align: left; }
+.corpo .literal p.direita { text-align: right; }
+.corpo .literal p.centro { text-align: center; }
+.corpo .literal p.justificado { text-align: justify; }
+.corpo .literal p.recuo { text-indent: var(--passo); }
+.corpo .literal p.margem2 { padding-left: calc(var(--passo) * 2); }
+.corpo .literal p.margem3 { padding-left: calc(var(--passo) * 3); }
+.corpo .literal p.titulo { font-size: 1.17em; text-decoration: underline; text-decoration-thickness: .05em; text-underline-offset: .18em; }
+@media (max-width: 540px) { .corpo .literal { --passo: 1.5em; } }
+
 .fnref { font-size: .66em; line-height: 0; vertical-align: super; }
 .fnref a { text-decoration: none; padding: 0 .15em; }
 .notas { margin-top: 2.4em; font-size: .82em; color: var(--fg-2); }

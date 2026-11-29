@@ -1,34 +1,37 @@
 // D'um Ponto às Linhas: a single-page app with hash routing, so it runs on GitHub
-// Pages with no server rewrites. Routes: #/pt (home), #/pt/cronicas, #/pt/contos,
+// Pages with no server rewrites. Routes: #/pt (home), #/pt/cronicas, #/pt/contos, #/pt/cartas,
 // #/pt/arquivo, #/pt/sobre (any page by slug), #/pt/t/<slug>. Texts arrive
 // pre-rendered from the build as JSON; no Markdown parser runs in the browser.
 (function () {
   'use strict';
 
   var UI = {
-    pt: { nome: 'Português', cronicas: 'Crônicas', contos: 'Contos', arquivo: 'Arquivo', sobre: 'Sobre',
-      anteriores: 'Anteriores', anterior: 'Anterior', proximo: 'Próximo', min: 'min de leitura', conto: 'conto', cronica: 'crônica',
+    pt: { nome: 'Português', cronicas: 'Crônicas', contos: 'Contos', cartas: 'Cartas', arquivo: 'Arquivo', sobre: 'Sobre',
+      anteriores: 'Anteriores', anterior: 'Anterior', proximo: 'Próximo', min: 'min de leitura', conto: 'conto', cronica: 'crônica', carta: 'carta',
       vazio: 'Ainda não há textos em português.', vazioSecao: 'Ainda não há textos nesta seção.', tambem: 'Também em',
       naoTraduzida: 'Esta página ainda não foi traduzida.', naoEncontrado: 'Não encontrei este endereço.', voltar: 'Voltar ao início',
       erro: 'Não consegui carregar os textos agora. Tente recarregar a página.', claro: 'Tema claro', escuro: 'Tema escuro',
       licenca: 'Textos sob', pular: 'Pular para o texto', secoes: 'Seções', idioma: 'Idioma', exemplo: 'exemplo', outros: 'Em outras línguas',
       meses: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] },
-    en: { nome: 'English', cronicas: 'Chronicles', contos: 'Stories', arquivo: 'Archive', sobre: 'About',
-      anteriores: 'Earlier', anterior: 'Previous', proximo: 'Next', min: 'min read', conto: 'story', cronica: 'chronicle',
+    en: { nome: 'English', cronicas: 'Chronicles', contos: 'Stories', cartas: 'Letters', arquivo: 'Archive', sobre: 'About',
+      anteriores: 'Earlier', anterior: 'Previous', proximo: 'Next', min: 'min read', conto: 'story', cronica: 'chronicle', carta: 'letter',
       vazio: 'No texts in English yet.', vazioSecao: 'No texts in this section yet.', tambem: 'Also in',
       naoTraduzida: 'This page has not been translated yet.', naoEncontrado: 'Nothing at this address.', voltar: 'Back to the start',
       erro: 'Could not load the texts right now. Try reloading the page.', claro: 'Light theme', escuro: 'Dark theme',
       licenca: 'Texts under', pular: 'Skip to the text', secoes: 'Sections', idioma: 'Language', exemplo: 'example', outros: 'In other languages',
       meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] },
-    fr: { nome: 'Français', cronicas: 'Chroniques', contos: 'Nouvelles', arquivo: 'Archives', sobre: 'À propos',
-      anteriores: 'Précédemment', anterior: 'Précédent', proximo: 'Suivant', min: 'min de lecture', conto: 'nouvelle', cronica: 'chronique',
+    fr: { nome: 'Français', cronicas: 'Chroniques', contos: 'Nouvelles', cartas: 'Lettres', arquivo: 'Archives', sobre: 'À propos',
+      anteriores: 'Précédemment', anterior: 'Précédent', proximo: 'Suivant', min: 'min de lecture', conto: 'nouvelle', cronica: 'chronique', carta: 'lettre',
       vazio: 'Pas encore de textes en français.', vazioSecao: 'Pas encore de textes dans cette section.', tambem: 'Aussi en',
       naoTraduzida: 'Cette page n’a pas encore été traduite.', naoEncontrado: 'Rien à cette adresse.', voltar: 'Retour à l’accueil',
       erro: 'Impossible de charger les textes pour le moment. Rechargez la page.', claro: 'Thème clair', escuro: 'Thème sombre',
       licenca: 'Textes sous licence', pular: 'Aller au texte', secoes: 'Sections', idioma: 'Langue', exemplo: 'exemple', outros: 'Dans d’autres langues',
       meses: ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'] }
   };
-  var SECOES = ['cronicas', 'contos', 'arquivo', 'sobre'];
+  // text type (front matter tipo:) → its section in the nav and the address #/pt/<section>.
+  // The words readers see are the UI labels above, so a rubric is renamed there.
+  var SECAO = { cronica: 'cronicas', conto: 'contos', carta: 'cartas' };
+  var SECOES = ['cronicas', 'contos', 'cartas', 'arquivo', 'sobre'];
 
   var root = document.documentElement;
   var main = document.getElementById('conteudo');
@@ -200,7 +203,7 @@
       if (!meta) return views.missing(tk, ix);
       var alternates = {};
       (meta.traducoes || []).forEach(function (o) { alternates[o.lang] = '#/' + o.lang + '/t/' + enc(o.slug); });
-      chrome(ix, meta.tipo === 'conto' ? 'contos' : 'cronicas', alternates);
+      chrome(ix, SECAO[meta.tipo] || 'cronicas', alternates);
       return loadDoc(lang, 't', slug).then(function (x) {
         if (tk !== seq) return;
         setAccent(x.acento);
@@ -263,8 +266,7 @@
       writeStore('idioma', lang);
       var a = parts[1], b = parts[2];
       if (!a) return views.home(tk, ix);
-      if (a === 'cronicas' && !b) return views.secao(tk, ix, 'cronica', 'cronicas');
-      if (a === 'contos' && !b) return views.secao(tk, ix, 'conto', 'contos');
+      for (var tipo in SECAO) if (a === SECAO[tipo] && !b) return views.secao(tk, ix, tipo, a);
       if (a === 'arquivo' && !b) return views.arquivo(tk, ix);
       if (a === 't' && b && !parts[3]) return views.texto(tk, ix, b);
       if (/^[a-z0-9-]+$/.test(a) && !b) return views.pagina(tk, ix, a);

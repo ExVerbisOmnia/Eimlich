@@ -13,7 +13,10 @@ import { Marked } from 'marked';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
-const TIPOS = ['conto', 'cronica'];
+// Text types. The id is what a text's front matter says (tipo: carta); the label readers
+// see lives in src/app.js (UI.*.cartas / carta), so renaming a rubric is a label change.
+const TIPOS = ['conto', 'cronica', 'carta'];
+const FORMAS = ['markdown', 'literal'];
 const DEFAULT_ACCENT = '#c0392b';
 const WPM = 200; // literary reading pace
 
@@ -120,6 +123,59 @@ function addHeadingIds(html) {
   });
 }
 
+// "forma: literal": for prosa poética whose layout is part of the text. Nothing is
+// reinterpreted as Markdown: tabs, repeated spaces, lone quotes, dash rows, capitals and
+// punctuation stay exactly as written. Only **bold**, *italic* and \* (a literal
+// asterisk) are read. A blank line starts a new paragraph; a single line break stays a
+// line break; extra blank lines add space. A run of ! or ? set apart by a space stays on
+// the same line as its word (the space becomes a no-break space), so "mundo !" never
+// leaves the "!" alone at the start of a line.
+function literalInline(line) {
+  const NB = '\u00a0';
+  let h = line.replace(/\\\*/g, '\u0000')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  h = h.replace(/ (?=[!?¡¿]+(?:\s|$))/g, NB) // word ! → word\u00a0!
+    .replace(/^(\t*)([!?¡¿]+) /, `$1$2${NB}`); // leading "! Word" → "!\u00a0Word"
+  h = h.replace(/\*\*([^\n]+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>');
+  return h.replace(/\u0000/g, '*');
+}
+
+const MARCAS = ['direita', 'centro', 'justificado', 'esquerda', 'recuo', 'margem2', 'margem3', 'titulo'];
+const ALINHAMENTOS = ['esquerda', 'justificado'];
+
+function renderLiteral(md, file, alinhamento) {
+  const out = [];
+  let para = [];
+  let blanks = 0;
+  // A paragraph may open with one or more markers that carry the author's layout; the
+  // markers themselves are not shown:
+  //   {direita} {centro} {justificado} {esquerda}  alignment
+  //   {recuo}            first line indented one step (like a 1.27 cm indent)
+  //   {margem2} {margem3} whole paragraph indented two or three steps
+  //   {titulo}           a title inside the text: a little larger, underlined
+  const flush = () => {
+    if (!para.length) return;
+    const classes = [];
+    let m;
+    while ((m = /^\{([a-z0-9]+)\}[ ]?/.exec(para[0]))) {
+      if (!MARCAS.includes(m[1])) { errors.push(`${file}: marcador {${m[1]}} não existe; use ${MARCAS.map((x) => `{${x}}`).join(' ')}`); break; }
+      classes.push(m[1]);
+      para[0] = para[0].slice(m[0].length);
+    }
+    out.push(`<p${classes.length ? ` class="${classes.join(' ')}"` : ''}>${para.map(literalInline).join('<br>')}</p>`);
+    para = [];
+  };
+  for (const line of md.replace(/\s+$/, '').split('\n')) {
+    if (line.trim() === '') { flush(); blanks++; continue; }
+    if (out.length && blanks > 1) for (let i = 1; i < blanks; i++) out.push('<p class="espaco" aria-hidden="true"></p>');
+    blanks = 0;
+    para.push(line.replace(/[ \t]+$/, '')); // trailing spaces show nothing; drop them
+  }
+  flush();
+  return `<div class="literal${alinhamento === 'justificado' ? ' justificado' : ''}">\n${out.join('\n')}\n</div>`;
+}
+
 function render(md, file) {
   const { body, notes } = extractFootnotes(md, file);
   let html = addHeadingIds(marked.parse(body));
@@ -161,11 +217,16 @@ async function loadTexts(langs) {
       const titulo = str(data.titulo);
       let tipo = str(data.tipo).toLowerCase().replace('crônica', 'cronica');
       let acento = str(data.acento) || DEFAULT_ACCENT;
+      const forma = str(data.forma).toLowerCase() || 'markdown';
+      const alinhamento = str(data.alinhamento).toLowerCase() || 'esquerda';
+      if (!ALINHAMENTOS.includes(alinhamento)) errors.push(`${file}: alinhamento "${alinhamento}" não existe; use justificado (ou apague a linha)`);
 
       if (!titulo) errors.push(`${file}: falta o título (titulo:)`);
       if (!validDate(date)) errors.push(`${file}: data ausente ou inválida; use data: AAAA-MM-DD ou nomeie o arquivo AAAA-MM-DD-titulo.md`);
-      if (!tipo) { warnings.push(`${file}: sem tipo; tratado como crônica (use tipo: conto ou tipo: cronica)`); tipo = 'cronica'; }
-      if (!TIPOS.includes(tipo)) errors.push(`${file}: tipo "${tipo}" não existe; use conto ou cronica`);
+      if (tipo === 'cartas') tipo = 'carta';
+      if (!tipo) { warnings.push(`${file}: sem tipo; tratado como crônica (use tipo: ${TIPOS.join(', ')})`); tipo = 'cronica'; }
+      if (!TIPOS.includes(tipo)) errors.push(`${file}: tipo "${tipo}" não existe; use ${TIPOS.join(', ')}`);
+      if (!FORMAS.includes(forma)) errors.push(`${file}: forma "${forma}" não existe; use literal (ou apague a linha)`);
       if (!/^#[0-9a-f]{6}$/i.test(acento)) { errors.push(`${file}: acento "${acento}" inválido; use uma cor como #c0392b`); acento = DEFAULT_ACCENT; }
       if (tipo === 'cronica' && !str(data.lugar)) warnings.push(`${file}: crônica sem lugar (lugar: Évora)`);
       if (!slug) errors.push(`${file}: não consegui gerar o endereço (slug) do texto`);
@@ -181,7 +242,7 @@ async function loadTexts(langs) {
         traducao: slugify(str(data.traducao)) || undefined,
         exemplo: data.exemplo === true || undefined,
         minutos: Math.max(1, Math.round(words(body) / WPM)),
-        html: render(body, file),
+        html: forma === 'literal' ? renderLiteral(body, file, alinhamento) : render(body, file),
       });
     }
   }

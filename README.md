@@ -1,6 +1,6 @@
 # D'um Ponto às Linhas
 
-Crônicas e contos de Eimlich, em português, inglês e francês. O site é estático: os textos são arquivos Markdown e, a cada envio para a branch `main`, uma GitHub Action monta o site e publica no GitHub Pages: primeiro em `https://exverbisomnia.github.io/Eimlich/` e, quando o domínio estiver configurado, em `https://eimlich.com/`. Tudo gratuito, sem servidor e sem serviços de terceiros; até as fontes são servidas pelo próprio site.
+Crônicas, contos e cartas de Eimlich, em português, inglês e francês. O site é estático: os textos são arquivos Markdown e, a cada envio para a branch `main`, uma GitHub Action monta o site e publica no GitHub Pages: primeiro em `https://exverbisomnia.github.io/Eimlich/` e, quando o domínio estiver configurado, em `https://eimlich.com/`. Tudo gratuito, sem servidor e sem serviços de terceiros; até as fontes são servidas pelo próprio site.
 
 ## Como publicar um texto
 
@@ -39,7 +39,9 @@ Primeiro parágrafo. Uma nota se chama assim.[^1]
 | Campo | Obrigatório | Para que serve |
 |---|---|---|
 | `titulo` | sim | Título do texto |
-| `tipo` | não | `cronica` (padrão) ou `conto`; o conto ganha capitular e minutos de leitura |
+| `tipo` | não | `cronica` (padrão), `conto` ou `carta`; o conto ganha capitular e minutos de leitura; as cartas têm a seção Cartas |
+| `forma` | não | `literal` para prosa poética: tabulações, espaços, quebras de linha, aspas soltas e fileiras de traços ficam exatamente como escritos; só `**negrito**` e `*itálico*` são lidos; um parágrafo pode começar com marcadores de layout: `{direita}` `{centro}` `{justificado}` `{esquerda}`, `{recuo}` (primeira linha), `{margem2}` `{margem3}` (parágrafo inteiro recuado), `{titulo}` (maior e sublinhado) |
+| `alinhamento` | não | `justificado` justifica todo o texto de `forma: literal` |
 | `data` | não | `AAAA-MM-DD`; se faltar, vem do nome do arquivo |
 | `lugar` | não | Aparece como "Évora, nov 2026"; recomendado nas crônicas |
 | `epigrafe` | não | Frase em itálico sob o título |
