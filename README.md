@@ -60,6 +60,10 @@ Primeiro parágrafo. Uma nota se chama assim.[^1]
 
 Se um texto tiver um erro (título faltando, data inválida, tipo ou cor errados, nota citada sem definição), a publicação para e o site continua na versão anterior. O motivo aparece na aba **Actions** do repositório, em português.
 
+## Benji the Banger
+
+O círculo no canto inferior direito é o Benji the Banger em miniatura: uma máquina de loops com cinco golems (Rex, Tremendo, Majestade, Torre e Bispo) que vai do ibérico ao techno holandês e ao industrial alemão. Todo o som é sintetizado no navegador e só começa quando o leitor toca no círculo. Está em `src/benji.js`; para tirar, apague o arquivo e a linha `benji.js` em `src/index.html`.
+
 ## Antes de abrir ao público
 
 Três arquivos são provisórios e estão marcados como **exemplo** no site:

@@ -362,7 +362,7 @@ async function main() {
   if (site.domain) await writeFile(path.join(DIST, 'CNAME'), `${site.domain}\n`);
 
   const desc = (site.description && site.description[site.defaultLang]) || '';
-  const v = { css: await hashFile(path.join(DIST, 'style.css')), js: await hashFile(path.join(DIST, 'app.js')) };
+  const v = { css: await hashFile(path.join(DIST, 'style.css')), js: await hashFile(path.join(DIST, 'app.js')), benji: await hashFile(path.join(DIST, 'benji.js')) };
   for (const shell of ['index.html', '404.html']) {
     const p = path.join(DIST, shell);
     const html = (await readFile(p, 'utf8'))
@@ -372,7 +372,8 @@ async function main() {
       .replaceAll('{{author}}', xml(site.author))
       .replaceAll('{{home}}', xml(site.url || './'))
       .replaceAll('{{v.css}}', v.css)
-      .replaceAll('{{v.js}}', v.js);
+      .replaceAll('{{v.js}}', v.js)
+      .replaceAll('{{v.benji}}', v.benji);
     await writeFile(p, html);
   }
 
