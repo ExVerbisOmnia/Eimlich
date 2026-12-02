@@ -62,7 +62,7 @@ Se um texto tiver um erro (título faltando, data inválida, tipo ou cor errados
 
 ## Benji the Banger
 
-O círculo no canto inferior direito é o Benji the Banger em miniatura: uma máquina de loops com cinco golems (Rex, Tremendo, Majestade, Torre e Bispo) que vai do ibérico ao techno holandês e ao industrial alemão. Todo o som é sintetizado no navegador e só começa quando o leitor toca no círculo. Está em `src/benji.js`; para tirar, apague o arquivo e a linha `benji.js` em `src/index.html`.
+O círculo no canto inferior direito é o Benji the Banger em miniatura: uma máquina de loops com cinco golems (Rex, Tremendo, Majestade, Torre e Bispo) que vai do ibérico ao techno holandês e ao industrial alemão. Todo o som é sintetizado no navegador e só começa quando o leitor toca no círculo. Dois toques no círculo aumentam o disco; no disco grande aparece um botão de ampliar, que abre a máquina completa (`src/benji-completo.html`) numa janela sobre a página. Está em `src/benji.js`; para tirar, apague `src/benji.js`, `src/benji-completo.html` e a linha `benji.js` em `src/index.html`.
 
 ## Antes de abrir ao público
 

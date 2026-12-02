@@ -196,59 +196,100 @@ function schedule(n,t0){const s=n%16,bar=(n/16)|0;
  queue.push({t:t0,n})}
 function tick(){while(next<ac.currentTime+0.12){schedule(step,next);next+=stepDur();step=(step+1)%64}}
 
-/* ---------- corner widget ---------- */
+/* ---------- corner widget ----------
+   Tap: play / stop. Easter eggs: a double tap grows the disc; the grown disc shows an
+   enlarge button that opens the full machine (benji-completo.html) in a modal. */
 const reduce=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
 const css=`.benji{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:20}
-.benji-btn{position:relative;display:block;width:64px;height:64px;padding:0;border-radius:50%;border:1px solid var(--rule,rgba(255,255,255,.2));background:#0b0710;cursor:pointer;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent;opacity:.92;transition:opacity .2s,transform .2s}
+.benji-btn{position:relative;display:block;width:64px;height:64px;padding:0;border-radius:50%;border:1px solid var(--rule,rgba(255,255,255,.2));background:#0b0710;cursor:pointer;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent;touch-action:manipulation;opacity:.92;transition:opacity .2s,transform .2s,width .28s,height .28s}
+.benji.grande .benji-btn{width:220px;height:220px;opacity:1;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .benji-btn:hover,.benji-btn[aria-pressed="true"]{opacity:1}
-.benji-btn:active{transform:scale(.94)}
+.benji-btn:active{transform:scale(.96)}
 .benji-btn canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
 .benji-btn svg{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);fill:#fff;opacity:.9;pointer-events:none;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
 .benji-btn[aria-pressed="true"] svg{width:14px;height:14px;opacity:.55}
-.benji-btn:focus-visible{outline:2px solid var(--acento,#c0392b);outline-offset:3px}
-@media (max-width:540px){.benji{right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px))}.benji-btn{width:52px;height:52px}}
+.benji-max{position:absolute;left:-8px;top:-8px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:#0b0710;color:#fff;cursor:pointer;display:none;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.5);touch-action:manipulation}
+.benji.grande .benji-max{display:grid}
+.benji-max svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.benji button:focus-visible,.benji-modal button:focus-visible{outline:2px solid var(--acento,#c0392b);outline-offset:3px}
+.benji-modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(5,3,8,.74);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.benji-modal[hidden]{display:none}
+.benji-caixa{display:flex;flex-direction:column;width:min(1240px,100%);height:min(920px,100%);border-radius:20px;overflow:hidden;background:#0b0710;box-shadow:0 20px 80px rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.14)}
+.benji-barra{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 6px 4px 18px;color:#cdbfd6;font:600 15px/1.2 system-ui,sans-serif;border-bottom:1px solid rgba(255,255,255,.1)}
+.benji-x{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:#fbf3ff;cursor:pointer;display:grid;place-items:center;padding:0}
+.benji-x:hover{background:rgba(255,255,255,.1)}
+.benji-x svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.benji-caixa iframe{flex:1;width:100%;border:0;display:block;background:#0b0710}
+@media (max-width:540px){.benji{right:max(12px,env(safe-area-inset-right,0px));bottom:max(12px,env(safe-area-inset-bottom,0px))}.benji-btn{width:52px;height:52px}.benji.grande .benji-btn{width:min(62vw,220px);height:min(62vw,220px)}
+ .benji-modal{padding:0}.benji-caixa{width:100%;height:100%;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px)}}
 @media (prefers-reduced-motion:reduce){.benji-btn{transition:none}}
-@media print{.benji{display:none}}`;
+@media print{.benji,.benji-modal{display:none}}`;
 const styleEl=document.createElement('style');styleEl.textContent=css;document.head.appendChild(styleEl);
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>';
 const STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>';
+const L={pt:{play:'Tocar Benji the Banger, música',stop:'Parar Benji the Banger',max:'Abrir o Benji completo',close:'Fechar'},
+ en:{play:'Play Benji the Banger, music',stop:'Stop Benji the Banger',max:'Open the full Benji',close:'Close'},
+ fr:{play:'Jouer Benji the Banger, musique',stop:'Arrêter Benji the Banger',max:'Ouvrir le Benji complet',close:'Fermer'}};
+const tr=k=>(L[(document.documentElement.lang||'pt').slice(0,2)]||L.pt)[k];
 const wrap=document.createElement('div');wrap.className='benji';
 const btn=document.createElement('button');btn.type='button';btn.className='benji-btn';btn.title='Benji the Banger';
 const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');
 const icon=document.createElement('span');
-btn.appendChild(cv);btn.appendChild(icon);wrap.appendChild(btn);document.body.appendChild(wrap);
-const LABEL={pt:['Tocar Benji the Banger, música','Parar Benji the Banger'],en:['Play Benji the Banger, music','Stop Benji the Banger'],fr:['Jouer Benji the Banger, musique','Arrêter Benji the Banger']};
-function label(){const l=LABEL[(document.documentElement.lang||'pt').slice(0,2)]||LABEL.pt;
- btn.setAttribute('aria-label',l[st.playing?1:0]);btn.setAttribute('aria-pressed',String(st.playing));icon.innerHTML=st.playing?STOP:PLAY}
+const maxB=document.createElement('button');maxB.type='button';maxB.className='benji-max';
+maxB.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>';
+btn.appendChild(cv);btn.appendChild(icon);wrap.appendChild(btn);wrap.appendChild(maxB);document.body.appendChild(wrap);
+const modal=document.createElement('div');modal.className='benji-modal';modal.hidden=true;modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Benji the Banger');
+modal.innerHTML='<div class="benji-caixa"><div class="benji-barra"><span>Benji the Banger</span><button type="button" class="benji-x"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>';
+const xB=modal.querySelector('.benji-x'),caixa=modal.querySelector('.benji-caixa');
+document.body.appendChild(modal);
+function label(){btn.setAttribute('aria-label',tr(st.playing?'stop':'play'));btn.setAttribute('aria-pressed',String(st.playing));icon.innerHTML=st.playing?STOP:PLAY;
+ maxB.setAttribute('aria-label',tr('max'));maxB.title=tr('max');xB.setAttribute('aria-label',tr('close'))}
+function unlock(){if(!ac){init();out.gain.value=0}if(ac.state==='suspended'){const r=ac.resume();if(r&&r.catch)r.catch(()=>{})}}
 let glideT=null;
 function toggle(){
- if(!ac){init();out.gain.value=0}
- if(ac.state==='suspended'){const r=ac.resume();if(r&&r.catch)r.catch(()=>{})}
- st.playing=!st.playing;const t=ac.currentTime;
+ unlock();st.playing=!st.playing;const t=ac.currentTime;
  out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(out.gain.value,t);
  if(st.playing){out.gain.linearRampToValueAtTime(VOLUME,t+0.25);step=0;next=t+0.06;applyFx();tick();timer=setInterval(tick,25);
   glideT=setInterval(()=>{const d=st.target-st.morph;if(Math.abs(d)>1e-4)st.morph+=clamp(d,-0.012,0.012);
    if(queue.length>64)queue=queue.filter(q=>q.t>ac.currentTime-0.2)},30)}
  else{out.gain.linearRampToValueAtTime(0,t+0.3);clearInterval(timer);clearInterval(glideT);timer=glideT=null;queue=[]}
  label();if(!raf)raf=requestAnimationFrame(frame)}
-btn.addEventListener('click',toggle);
+function grow(on){wrap.classList.toggle('grande',on);if(!raf)raf=requestAnimationFrame(frame)}
+// one tap waits a beat to see whether a second one follows; the audio is unlocked inside the tap itself (iOS)
+let tapT=null;
+btn.addEventListener('click',()=>{unlock();
+ if(tapT){clearTimeout(tapT);tapT=null;grow(!wrap.classList.contains('grande'));return}
+ tapT=setTimeout(()=>{tapT=null;toggle()},260)});
+let lastFocus=null;
+function openFull(){
+ if(st.playing)toggle();grow(false);lastFocus=document.activeElement;
+ const f=document.createElement('iframe');f.title='Benji the Banger';f.src='benji-completo.html';f.allow='autoplay';caixa.appendChild(f);
+ modal.hidden=false;document.documentElement.style.overflow='hidden';xB.focus()}
+function closeFull(){if(modal.hidden)return;const f=caixa.querySelector('iframe');if(f)f.remove();modal.hidden=true;document.documentElement.style.overflow='';
+ (lastFocus&&lastFocus.focus?lastFocus:btn).focus()}
+maxB.addEventListener('click',openFull);xB.addEventListener('click',closeFull);
+modal.addEventListener('click',e=>{if(e.target===modal)closeFull()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!modal.hidden)closeFull();else if(wrap.classList.contains('grande'))grow(false)});
+window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data==='benji-fechar')closeFull()});
 label();
 
-/* ---------- mini disc ---------- */
+/* ---------- disc ---------- */
 const cx=cv.getContext('2d');let S=0,raf=0,rot=0,clock=0,pulse=0;
 function size(){const dpr=Math.min(2,window.devicePixelRatio||1),w=btn.clientWidth||64;if(w!==S){S=w;cv.width=Math.round(w*dpr);cv.height=Math.round(w*dpr);cx.setTransform(dpr,0,0,dpr,0,0)}}
 const fq=new Uint8Array(512);
 function frame(){
- raf=0;size();const h=hue(st.morph),live=!!(ac&&st.playing),R=S/2;
+ raf=0;size();const h=hue(st.morph),live=!!(ac&&st.playing),R=S/2,big=S>100;
  if(live){an.getByteFrequencyData(fq);const now=ac.currentTime,keep=[];for(const q of queue){if(q.t<=now){if(q.i===0)pulse=1}else keep.push(q)}queue=keep}
  clock+=1/60;if(!reduce||live)rot+=live?0.012+st.psy*0.02:0.004;
  cx.fillStyle=`hsl(${h},60%,${live?6:5}%)`;cx.fillRect(0,0,S,S);
- const r0=R*(0.3+pulse*0.08),N=24;cx.lineCap='round';cx.lineWidth=Math.max(1.4,R*0.07);
- for(let k=0;k<N;k++){const v=live?fq[2+Math.floor((k/N)**2*220)]/255:0.25+0.12*Math.sin(k*0.7+clock*(reduce?0:1.2));
-  cx.strokeStyle=`hsl(${(h+k*6+clock*25)%360},95%,${48+v*22}%)`;
+ const r0=R*(0.3+pulse*0.08),N=big?60:24;cx.lineCap='round';cx.lineWidth=Math.max(1.4,R*(big?0.035:0.07));
+ for(let k=0;k<N;k++){const v=live?fq[2+Math.floor((k/N)**2*220)]/255:0.25+0.12*Math.sin(k*0.7*(24/N)+clock*(reduce?0:1.2));
+  cx.strokeStyle=`hsl(${(h+k*6*(24/N)+clock*25)%360},95%,${48+v*22}%)`;
   for(const sg of [1,-1]){const a=rot*sg+sg*k/N*Math.PI;cx.beginPath();cx.moveTo(R+Math.cos(a)*r0,R+Math.sin(a)*r0);cx.lineTo(R+Math.cos(a)*(r0+v*R*0.62),R+Math.sin(a)*(r0+v*R*0.62));cx.stroke()}}
  const g=cx.createRadialGradient(R,R,0,R,R,r0);g.addColorStop(0,`hsla(${h},95%,62%,${0.55+pulse*0.4})`);g.addColorStop(1,`hsla(${h},95%,40%,0)`);cx.fillStyle=g;cx.beginPath();cx.arc(R,R,r0,0,Math.PI*2);cx.fill();
+ if(big){cx.textAlign='center';cx.textBaseline='middle';cx.font=`700 ${Math.round(R*0.11)}px system-ui,sans-serif`;cx.fillStyle='rgba(255,255,255,.75)';
+  cx.fillText(['Ibérico','Techno holandês','Industrial alemão'][(()=>{const w=weights(st.morph);return w.indexOf(Math.max(...w))})()],R,R*1.78)}
  pulse*=0.85;
- if(live||!reduce)raf=requestAnimationFrame(frame)}
+ if(live||!reduce||S!==(btn.clientWidth||64))raf=requestAnimationFrame(frame)}
 raf=requestAnimationFrame(frame);
 })();
