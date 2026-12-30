@@ -155,10 +155,11 @@ button { font: inherit; color: inherit; }
 .prevnext .rotulo { display: block; color: var(--fg-2); }
 .prevnext .tit { font-style: italic; line-height: 1.35; }
 
+/* home: texts in full, one after the other */
+.post + .post { max-width: var(--coluna); margin: 5rem auto 0; padding-top: 5rem; border-top: 1px solid var(--rule); }
+
 /* ---------- lists ---------- */
-.anteriores { max-width: var(--coluna); margin: 5rem auto 0; }
 .secao-titulo { font-weight: 400; font-style: italic; text-align: center; font-size: 1.25em; margin: 0 0 2rem; }
-.anteriores > .secao-titulo { font-size: 1em; color: var(--fg-2); }
 .lista { list-style: none; margin: 0; padding: 0; }
 .lista li { padding: 1.1rem 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; align-items: baseline; }
 .lista li:first-child { border-top: 0; }
@@ -187,7 +188,6 @@ button { font: inherit; color: inherit; }
 
 /* ---------- motion ---------- */
 .dance .entra { animation: surge 1s cubic-bezier(.22, .7, .2, 1) backwards; }
-.dance .anteriores.entra { animation-delay: .25s; }
 @keyframes surge { from { opacity: 0; transform: translateY(.4em); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 540px) {

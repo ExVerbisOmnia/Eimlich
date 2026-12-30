@@ -56,7 +56,7 @@ Primeiro parágrafo. Uma nota se chama assim.[^1]
 
 **Imagens** vão em `media/` e são citadas como `![legenda](media/figura.jpg)`.
 
-**Páginas fixas** (como "Sobre") ficam em `paginas/<língua>/`. Se uma página ainda não tiver tradução, o site mostra a versão em português com um aviso.
+**Páginas fixas** ficam em `paginas/<língua>/`. "Sobre" entra no menu quando `paginas/pt/sobre.md` existir. Se uma página ainda não tiver tradução, o site mostra a versão em português com um aviso.
 
 Se um texto tiver um erro (título faltando, data inválida, tipo ou cor errados, nota citada sem definição), a publicação para e o site continua na versão anterior. O motivo aparece na aba **Actions** do repositório, em português.
 
@@ -64,13 +64,11 @@ Se um texto tiver um erro (título faltando, data inválida, tipo ou cor errados
 
 O círculo no canto inferior direito é o Benji the Banger em miniatura: uma máquina de loops com cinco golems (Rex, Tremendo, Majestade, Torre e Bispo) que vai do ibérico ao techno holandês e ao industrial alemão. Todo o som é sintetizado no navegador e só começa quando o leitor toca no círculo. Dois toques no círculo aumentam o disco; no disco grande aparece um botão de ampliar, que abre a máquina completa (`src/benji-completo.html`) numa janela sobre a página. Está em `src/benji.js`; para tirar, apague `src/benji.js`, `src/benji-completo.html` e a linha `benji.js` em `src/index.html`.
 
-## Antes de abrir ao público
+## Página inicial
 
-Três arquivos são provisórios e estão marcados como **exemplo** no site:
+A página inicial mostra todos os textos da língua por inteiro, do mais novo ao mais antigo, cada um com a sua cor. As seções (Crônicas, Contos, Cartas) e o Arquivo mostram só a lista.
 
-- `textos/pt/2026-11-26-ira.md`: troque pelo texto real de "Ira" e apague a linha `exemplo: true`.
-- `textos/pt/2026-11-20-cronica-de-exemplo.md`: apague quando a primeira crônica entrar.
-- `paginas/pt/sobre.md`: escreva o parágrafo de apresentação.
+O menu só mostra o que existe: uma seção sem textos na língua, ou uma página que ainda não foi escrita, fica de fora.
 
 Título, autor, línguas e domínio ficam em `site.config.json`.
 

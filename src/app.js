@@ -7,21 +7,21 @@
 
   var UI = {
     pt: { nome: 'Português', cronicas: 'Crônicas', contos: 'Contos', cartas: 'Cartas', arquivo: 'Arquivo', sobre: 'Sobre',
-      anteriores: 'Anteriores', anterior: 'Anterior', proximo: 'Próximo', min: 'min de leitura', conto: 'conto', cronica: 'crônica', carta: 'carta',
+      anterior: 'Anterior', proximo: 'Próximo', min: 'min de leitura', conto: 'conto', cronica: 'crônica', carta: 'carta',
       vazio: 'Ainda não há textos em português.', vazioSecao: 'Ainda não há textos nesta seção.', tambem: 'Também em',
       naoTraduzida: 'Esta página ainda não foi traduzida.', naoEncontrado: 'Não encontrei este endereço.', voltar: 'Voltar ao início',
       erro: 'Não consegui carregar os textos agora. Tente recarregar a página.', claro: 'Tema claro', escuro: 'Tema escuro',
       licenca: 'Textos sob', pular: 'Pular para o texto', secoes: 'Seções', idioma: 'Idioma', exemplo: 'exemplo', outros: 'Em outras línguas',
       meses: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] },
     en: { nome: 'English', cronicas: 'Chronicles', contos: 'Stories', cartas: 'Letters', arquivo: 'Archive', sobre: 'About',
-      anteriores: 'Earlier', anterior: 'Previous', proximo: 'Next', min: 'min read', conto: 'story', cronica: 'chronicle', carta: 'letter',
+      anterior: 'Previous', proximo: 'Next', min: 'min read', conto: 'story', cronica: 'chronicle', carta: 'letter',
       vazio: 'No texts in English yet.', vazioSecao: 'No texts in this section yet.', tambem: 'Also in',
       naoTraduzida: 'This page has not been translated yet.', naoEncontrado: 'Nothing at this address.', voltar: 'Back to the start',
       erro: 'Could not load the texts right now. Try reloading the page.', claro: 'Light theme', escuro: 'Dark theme',
       licenca: 'Texts under', pular: 'Skip to the text', secoes: 'Sections', idioma: 'Language', exemplo: 'example', outros: 'In other languages',
       meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] },
     fr: { nome: 'Français', cronicas: 'Chroniques', contos: 'Nouvelles', cartas: 'Lettres', arquivo: 'Archives', sobre: 'À propos',
-      anteriores: 'Précédemment', anterior: 'Précédent', proximo: 'Suivant', min: 'min de lecture', conto: 'nouvelle', cronica: 'chronique', carta: 'lettre',
+      anterior: 'Précédent', proximo: 'Suivant', min: 'min de lecture', conto: 'nouvelle', cronica: 'chronique', carta: 'lettre',
       vazio: 'Pas encore de textes en français.', vazioSecao: 'Pas encore de textes dans cette section.', tambem: 'Aussi en',
       naoTraduzida: 'Cette page n’a pas encore été traduite.', naoEncontrado: 'Rien à cette adresse.', voltar: 'Retour à l’accueil',
       erro: 'Impossible de charger les textes pour le moment. Rechargez la page.', claro: 'Thème clair', escuro: 'Thème sombre',
@@ -77,6 +77,14 @@
   function textsOf(ix, l) { return ix.textos.filter(function (x) { return x.lang === l; }); }
   function setAccent(c) { root.style.setProperty('--acento', /^#[0-9a-f]{6}$/i.test(c || '') ? c : defaultAccent); }
 
+  // The nav only offers what exists: a section with no text in the language, or a page
+  // that was never written, is left out.
+  function existe(ix, l, s) {
+    if (s === 'arquivo') return textsOf(ix, l).length > 0;
+    for (var tipo in SECAO) if (SECAO[tipo] === s) return textsOf(ix, l).some(function (x) { return x.tipo === tipo; });
+    return ix.paginas.some(function (p) { return p.slug === s && (p.lang === l || p.lang === ix.site.defaultLang); });
+  }
+
   // ---------- chrome: nav, language switch, theme ----------
   function chrome(ix, section, alternates) {
     root.lang = lang;
@@ -86,12 +94,12 @@
     document.getElementById('licenca').innerHTML = '© ' + esc(ix.site.author) + ' · ' + esc(t('licenca'))
       + ' <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" rel="license" hreflang="' + lang + '">CC BY-NC-ND 4.0</a>';
     document.getElementById('marca').setAttribute('href', '#/' + lang);
-    nav.innerHTML = SECOES.map(function (s) {
+    nav.innerHTML = SECOES.filter(function (s) { return existe(ix, lang, s); }).map(function (s) {
       return '<a href="#/' + lang + '/' + s + '"' + (s === section ? ' aria-current="page"' : '') + '>' + esc(t(s)) + '</a>';
     }).join('');
     idiomas.innerHTML = ix.site.languages.map(function (l) {
       // a text jumps to its translation when there is one; otherwise to the same section
-      var href = (alternates && alternates[l]) || ('#/' + l + (section ? '/' + section : ''));
+      var href = (alternates && alternates[l]) || ('#/' + l + (section && existe(ix, l, section) ? '/' + section : ''));
       return '<a href="' + href + '" lang="' + l + '" hreflang="' + l + '"' + (l === lang ? ' aria-current="true"' : '') +
         ' title="' + esc(UI[l].nome) + '">' + l.toUpperCase() + '</a>';
     }).join('');
@@ -147,6 +155,12 @@
         }).join(' · ') + '</p>' : '')
       + '</article>';
   }
+  // On the home page several texts share one document, so each keeps its own accent colour
+  // and its note and heading ids get the slug as a prefix (two texts can both have a note 1).
+  function postHTML(x) {
+    var y = Object.assign({}, x, { html: x.html.replace(/( id="| href="#)(fn-|fnref-|s-)/g, '$1' + x.slug + '-$2') });
+    return '<div class="post" style="--acento: ' + esc(x.acento || defaultAccent) + '">' + textHTML(y, 'h2', true) + '</div>';
+  }
   function itemHTML(x, withType) {
     return '<li><a class="tit" href="#/' + x.lang + '/t/' + enc(x.slug) + '">' + esc(x.titulo) + '</a>'
       + '<time datetime="' + esc(x.date) + '">' + (x.lugar ? esc(x.lugar) + ', ' : '') + mesAno(x.date)
@@ -170,14 +184,12 @@
       var list = textsOf(ix, lang);
       chrome(ix, null);
       if (!list.length) { setAccent(); return show(tk, '<h1 class="secao-titulo">' + esc(ix.site.title) + '</h1>' + vazio(t('vazio'))); }
-      // the newest text in full, as in the design; the rest as a list below it
-      return loadDoc(lang, 't', list[0].slug).then(function (x) {
+      // every text in full, newest first; the compact list is the Arquivo page
+      var l = lang;
+      return Promise.all(list.map(function (r) { return loadDoc(l, 't', r.slug); })).then(function (docs) {
         if (tk !== seq) return;
-        setAccent(x.acento);
-        var rest = list.slice(1);
-        show(tk, '<h1 class="sr">' + esc(ix.site.title) + '</h1>' + textHTML(x, 'h2', true)
-          + (rest.length ? '<section class="anteriores entra"><h2 class="secao-titulo">' + esc(t('anteriores')) + '</h2><ol class="lista">'
-            + rest.map(function (r) { return itemHTML(r, true); }).join('') + '</ol></section>' : ''), null);
+        setAccent(docs[0].acento);
+        show(tk, '<h1 class="sr">' + esc(ix.site.title) + '</h1>' + docs.map(postHTML).join(''), null);
       });
     },
     secao: function (tk, ix, tipo, section) {
